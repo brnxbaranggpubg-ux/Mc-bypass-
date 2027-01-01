@@ -2,15 +2,21 @@
 
 A client-side Fabric mod for Minecraft Java Edition 1.21.4.
 
-## Current module
+## Features
 
-**Elytra Target** detects the nearest loaded player who is currently gliding with an Elytra and displays a compact animated HUD panel with that player's name and distance.
+- Detects the nearest loaded player currently gliding with an Elytra.
+- Displays the player's name and distance, with an adjustable scan range.
+- Animated dark HUD with Cyan, Purple, and Red accent themes.
+- Four HUD anchor positions: top-left, top-right, bottom-left, bottom-right.
+- Optional own-flight readout: current speed and altitude.
+- Short own-flight position estimate based on the current velocity vector.
+- Settings are saved to `config/elytratargethud.json`.
+- Turkish and English translations.
 
-- Flat, dark rectangular HUD (no Liquid Glass or blur).
-- Smooth slide-in / fade-out animation.
-- Small animated scan indicator.
-- Client-side visual display only; no automated actions.
-- Only one module is included in this initial version.
+## Controls
+
+- **Right Shift** — toggle the HUD.
+- **O** — open settings.
 
 ## Compatibility
 
@@ -24,11 +30,13 @@ A client-side Fabric mod for Minecraft Java Edition 1.21.4.
 Use Gradle 8.12 and JDK 21:
 
 ```bash
-gradle build
+gradle --no-daemon clean build
 ```
 
 The mod JAR is written to `build/libs/`.
 
-## Scope
+## Scope and estimate limitations
 
-This project contains a visual HUD only. It does not implement anti-cheat bypasses, packet manipulation, aiming, attacks, or gameplay automation.
+This is a client-side information HUD. It does not automate attacks, aiming, item use, firework use, packet manipulation, or anti-cheat evasion.
+
+The own-flight route estimate extrapolates the current velocity in a straight line. It is an estimate, not a physics-perfect prediction: it does not model future steering, drag, gravity changes, collisions, chunk loading, or boosts.
