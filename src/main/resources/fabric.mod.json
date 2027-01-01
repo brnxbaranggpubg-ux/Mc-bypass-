@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "elytratargethud",
+  "version": "${version}",
+  "name": "Elytra Target HUD",
+  "description": "A configurable client-side Elytra HUD with local preview and own-flight navigation estimates.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.brnxbaranggpubg.elytratargethud.ElytraTargetHudClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
