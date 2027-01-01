@@ -3,7 +3,7 @@
   "id": "elytratargethud",
   "version": "${version}",
   "name": "Elytra Target HUD",
-  "description": "A configurable client-side Elytra HUD with own-flight navigation estimates.",
+  "description": "A configurable client-side Elytra HUD with local preview and own-flight navigation estimates.",
   "environment": "client",
   "entrypoints": {
     "client": [
