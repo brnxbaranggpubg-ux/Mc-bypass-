@@ -24,7 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Client-side visual HUD. It never aims, attacks, changes packets, or automates items.
+ * Client-side visual HUD. Preview data is local-only; no fake network player is spawned.
  */
 public final class ElytraTargetHudClient implements ClientModInitializer {
     private static final String MOD_ID = "elytratargethud";
@@ -35,6 +35,7 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
     private static final int PANEL_WIDTH = 232;
     private static final int BASE_HEIGHT = 78;
     private static final int MARGIN = 12;
+    private static final int PREVIEW_DISTANCE = 42;
 
     static Settings settings = new Settings();
     private static Path configPath;
@@ -74,9 +75,10 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
                     );
                 }
             }
+
             while (openSettingsKey.consumeClick()) {
-                if (client.screen == null) {
-                    client.setScreen(new HudConfigScreen(null));
+                if (!(client.screen instanceof HudConfigScreen)) {
+                    client.setScreen(new HudConfigScreen(client.screen));
                 }
             }
         });
@@ -98,22 +100,29 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
         }
 
         float targetVisibility = settings.enabled ? 1.0F : 0.0F;
-        visibility += (targetVisibility - visibility) * 0.22F;
-        if (visibility < 0.015F) {
+        visibility += (targetVisibility - visibility) * 0.28F;
+        if (visibility < 0.01F) {
             visibility = 0.0F;
             return;
         }
 
-        Player target = findNearestGlidingPlayer(minecraft);
+        Player target = settings.fakePlayerPreview ? null : findNearestGlidingPlayer(minecraft);
+        boolean preview = settings.fakePlayerPreview;
+        boolean hasTarget = preview || target != null;
         boolean showFlight = settings.showOwnFlight && minecraft.player.isFallFlying();
         int panelHeight = BASE_HEIGHT + (showFlight ? 37 : 0);
+
+        int guiWidth = graphics.guiWidth();
+        int guiHeight = graphics.guiHeight();
         int panelX = settings.position.endsWith("RIGHT")
-                ? graphics.guiWidth() - PANEL_WIDTH - MARGIN : MARGIN;
+                ? guiWidth - PANEL_WIDTH - MARGIN : MARGIN;
         int panelY = settings.position.startsWith("BOTTOM")
-                ? graphics.guiHeight() - panelHeight - MARGIN : MARGIN;
+                ? guiHeight - panelHeight - MARGIN : MARGIN;
+        panelX = Math.max(4, Math.min(panelX, guiWidth - PANEL_WIDTH - 4));
+        panelY = Math.max(4, Math.min(panelY, guiHeight - panelHeight - 4));
 
         float eased = easeOutCubic(Math.min(visibility, 1.0F));
-        int slide = Math.round((1.0F - eased) * 16.0F);
+        int slide = Math.round((1.0F - eased) * 14.0F);
         if (settings.position.endsWith("RIGHT")) panelX += slide;
         else panelX -= slide;
 
@@ -133,24 +142,35 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
         graphics.drawString(minecraft.font,
                 Component.translatable("hud.elytratargethud.title"),
                 panelX + 11, panelY + 8, muted, false);
-        graphics.drawString(minecraft.font,
-                target == null
-                        ? Component.translatable("hud.elytratargethud.no_target")
-                        : target.getDisplayName(),
+
+        if (preview) {
+            graphics.drawString(minecraft.font,
+                    Component.translatable("hud.elytratargethud.preview_badge"),
+                    panelX + PANEL_WIDTH - 63, panelY + 8, accent, false);
+        }
+
+        Component targetName = preview
+                ? Component.translatable("hud.elytratargethud.fake_name")
+                : target == null
+                    ? Component.translatable("hud.elytratargethud.no_target")
+                    : target.getDisplayName();
+        graphics.drawString(minecraft.font, targetName,
                 panelX + 11, panelY + 25, primary, true);
 
-        Component targetStatus = target == null
-                ? Component.translatable("hud.elytratargethud.waiting", settings.range)
-                : Component.translatable("hud.elytratargethud.distance",
-                        Math.round(Math.sqrt(minecraft.player.distanceToSqr(target))));
+        Component targetStatus = preview
+                ? Component.translatable("hud.elytratargethud.preview_distance", PREVIEW_DISTANCE)
+                : target == null
+                    ? Component.translatable("hud.elytratargethud.waiting", settings.range)
+                    : Component.translatable("hud.elytratargethud.distance",
+                            Math.round(Math.sqrt(minecraft.player.distanceToSqr(target))));
         graphics.drawString(minecraft.font, targetStatus,
-                panelX + 11, panelY + 43, target == null ? muted : accent, false);
+                panelX + 11, panelY + 43, hasTarget ? accent : muted, false);
 
         long now = System.currentTimeMillis();
         float pulse = 0.60F + 0.40F * (0.5F + 0.5F * (float) Math.sin(now / 240.0));
         graphics.fill(panelX + PANEL_WIDTH - 19, panelY + 9,
                 panelX + PANEL_WIDTH - 10, panelY + 18,
-                withAlpha(target == null ? 0xFF8290A0 : themeColor(), eased * pulse));
+                withAlpha(hasTarget ? themeColor() : 0xFF8290A0, eased * pulse));
 
         if (showFlight) {
             renderOwnFlightInfo(graphics, minecraft, panelX, panelY + 61, eased, accent, muted);
@@ -192,10 +212,12 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
         Player nearest = null;
         double maxDistanceSquared = (double) settings.range * settings.range;
         double nearestDistanceSquared = maxDistanceSquared;
+
         for (Player candidate : minecraft.level.players()) {
             if (candidate == minecraft.player || !candidate.isAlive() || !candidate.isFallFlying()) {
                 continue;
             }
+
             double distanceSquared = minecraft.player.distanceToSqr(candidate);
             if (distanceSquared < nearestDistanceSquared) {
                 nearestDistanceSquared = distanceSquared;
@@ -249,6 +271,7 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
 
     static final class Settings {
         boolean enabled = true;
+        boolean fakePlayerPreview = false;
         int range = 96;
         String theme = "CYAN";
         String position = "TOP_LEFT";
@@ -257,9 +280,11 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
 
         void normalize() {
             if (range != 32 && range != 64 && range != 96 && range != 128) range = 96;
-            if (!"CYAN".equals(theme) && !"PURPLE".equals(theme) && !"RED".equals(theme)) theme = "CYAN";
-            if (!position.equals("TOP_LEFT") && !position.equals("TOP_RIGHT")
-                    && !position.equals("BOTTOM_LEFT") && !position.equals("BOTTOM_RIGHT")) {
+            if (!"CYAN".equals(theme) && !"PURPLE".equals(theme) && !"RED".equals(theme)) {
+                theme = "CYAN";
+            }
+            if (!"TOP_LEFT".equals(position) && !"TOP_RIGHT".equals(position)
+                    && !"BOTTOM_LEFT".equals(position) && !"BOTTOM_RIGHT".equals(position)) {
                 position = "TOP_LEFT";
             }
             if (forecastSeconds < 1 || forecastSeconds > 4) forecastSeconds = 2;
