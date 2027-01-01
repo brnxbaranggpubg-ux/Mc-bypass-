@@ -1,14 +1,19 @@
 package com.brnxbaranggpubg.elytratargethud;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * One visual-only module: shows the nearest currently gliding player.
@@ -23,12 +28,30 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
     private static final int PANEL_HEIGHT = 54;
     private static final double MAX_RANGE_SQUARED = 96.0 * 96.0;
 
+    private static KeyMapping toggleHudKey;
+    private static boolean hudEnabled = true;
     private static float visibility;
     private static String lastKnownName = "Scanning...";
     private static int lastKnownDistance;
 
     @Override
     public void onInitializeClient() {
+        toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.elytratargethud.toggle",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                KeyMapping.Category.MISC
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (toggleHudKey.consumeClick()) {
+                hudEnabled = !hudEnabled;
+                if (!hudEnabled) {
+                    visibility = 0.0F;
+                }
+            }
+        });
+
         HudLayerRegistrationCallback.EVENT.register(layeredDrawer ->
                 layeredDrawer.attachLayerAfter(
                         IdentifiedLayer.MISC_OVERLAYS,
@@ -40,7 +63,7 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
 
     private static void render(GuiGraphics graphics, DeltaTracker tickCounter) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null) {
+        if (!hudEnabled || minecraft.player == null || minecraft.level == null) {
             visibility = 0.0F;
             return;
         }
