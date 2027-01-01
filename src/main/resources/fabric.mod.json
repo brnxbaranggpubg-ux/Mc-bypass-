@@ -3,7 +3,7 @@
   "id": "elytratargethud",
   "version": "${version}",
   "name": "Elytra Target HUD",
-  "description": "A simple animated, client-side HUD for nearby Elytra gliders.",
+  "description": "A configurable client-side Elytra HUD with own-flight navigation estimates.",
   "environment": "client",
   "entrypoints": {
     "client": [
