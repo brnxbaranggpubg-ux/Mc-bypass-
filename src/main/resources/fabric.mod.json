@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "elytratargethud",
+  "version": "${version}",
+  "name": "Elytra Target HUD",
+  "description": "A simple animated, client-side HUD for nearby Elytra gliders.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.brnxbaranggpubg.elytratargethud.ElytraTargetHudClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
