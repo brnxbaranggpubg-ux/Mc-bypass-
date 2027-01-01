@@ -257,7 +257,7 @@ public final class ElytraTargetHudClient implements ClientModInitializer {
 
         void normalize() {
             if (range != 32 && range != 64 && range != 96 && range != 128) range = 96;
-            if (!theme.equals("CYAN") && !theme.equals("PURPLE") && !theme.equals("RED")) theme = "CYAN";
+            if (!"CYAN".equals(theme) && !"PURPLE".equals(theme) && !"RED".equals(theme)) theme = "CYAN";
             if (!position.equals("TOP_LEFT") && !position.equals("TOP_RIGHT")
                     && !position.equals("BOTTOM_LEFT") && !position.equals("BOTTOM_RIGHT")) {
                 position = "TOP_LEFT";
